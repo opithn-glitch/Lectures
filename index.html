@@ -1,250 +1,84 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ar" dir="rtl">
-
 <head>
-    <meta charset="UTF-8">
-
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <meta name="theme-color" content="#080d18">
-
-    <title>CYBERACADEMY | المكتبة التعليمية</title>
-
-    <link rel="stylesheet" href="style.css">
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap"
-          rel="stylesheet">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080e19">
+  <meta name="description" content="CyberAcademy - مكتبة محاضرات تقنيات الأمن السيبراني">
+  <title>CyberAcademy | مكتبة المحاضرات</title>
+  <link rel="stylesheet" href="./style.css">
 </head>
-
 <body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="CyberAcademy الصفحة الرئيسية">
+      <span class="brand-mark">◈</span>
+      <span><strong>CYBER<span>ACADEMY</span></strong><small>LEARNING MANAGEMENT SYSTEM</small></span>
+    </a>
+    <div class="connection"><i></i><span id="connectionText">المكتبة جاهزة</span></div>
+  </header>
 
-<header class="header">
-
-    <div class="brand">
-
-        <div class="brand-icon">
-            🛡️
-        </div>
-
-        <div>
-            <h2>CYBER<span>ACADEMY</span></h2>
-            <small>LEARNING MANAGEMENT SYSTEM</small>
-        </div>
-
-    </div>
-
-    <div class="connection">
-        <span class="status-dot"></span>
-        <span id="connectionStatus">جاري الاتصال</span>
-    </div>
-
-</header>
-
-
-<main>
-
-    <!-- HERO -->
-
+  <main>
     <section class="hero">
-
-        <div class="hero-badge">
-            🎓 مكتبة تعليمية رقمية
-        </div>
-
-        <h1>
-            مستقبلك يبدأ من
-            <span>المعرفة</span>
-        </h1>
-
-        <p>
-            منصة تجمع محاضرات قسم تقنيات الأمن السيبراني
-            في مكان واحد لتسهيل الوصول إلى المواد الدراسية
-            وتحميلها ومراجعتها.
-        </p>
-
-        <div class="hero-buttons">
-
-            <button class="primary-btn"
-                    onclick="scrollToLectures()">
-                📚 تصفح المحاضرات
-            </button>
-
-            <button class="secondary-btn"
-                    onclick="loadLectures()">
-                🔄 تحديث المكتبة
-            </button>
-
-        </div>
-
+      <div class="pill">🎓 مكتبة تعليمية رقمية</div>
+      <h1>مستقبلك يبدأ من<br><em>المعرفة</em></h1>
+      <p>منصة تجمع محاضرات قسم تقنيات الأمن السيبراني في مكان واحد، لتسهيل الوصول إلى المواد الدراسية ومعاينتها وتحميلها.</p>
+      <div class="hero-actions">
+        <button class="btn btn-primary" id="browseBtn">▣ تصفح المحاضرات</button>
+        <button class="btn btn-secondary" id="refreshBtn">↻ تحديث المكتبة</button>
+      </div>
     </section>
 
-
-    <!-- STATISTICS -->
-
-    <section class="stats">
-
-        <div class="stat-card">
-
-            <div class="stat-icon">📚</div>
-
-            <div>
-                <h2 id="subjectCount">0</h2>
-                <p>المواد الدراسية</p>
-            </div>
-
-        </div>
-
-        <div class="stat-card">
-
-            <div class="stat-icon">📄</div>
-
-            <div>
-                <h2 id="lectureCount">0</h2>
-                <p>المحاضرات المتوفرة</p>
-            </div>
-
-        </div>
-
-        <div class="stat-card">
-
-            <div class="stat-icon">⬇️</div>
-
-            <div>
-                <h2>PDF</h2>
-                <p>ملفات قابلة للتحميل</p>
-            </div>
-
-        </div>
-
+    <section class="stats" aria-label="إحصائيات المكتبة">
+      <article class="stat-card"><span class="stat-icon">▤</span><div><b id="subjectCount">—</b><small>المواد الدراسية</small></div></article>
+      <article class="stat-card"><span class="stat-icon">PDF</span><div><b id="lectureCount">—</b><small>المحاضرات المتاحة</small></div></article>
+      <article class="stat-card"><span class="stat-icon">⇩</span><div><b>PDF</b><small>معاينة وتحميل</small></div></article>
     </section>
-
-
-    <!-- LECTURES -->
 
     <section class="library" id="library">
-
-        <div class="section-title">
-
-            <div>
-                <h2>المكتبة الدراسية</h2>
-                <p>اختر المادة للوصول إلى محاضراتها</p>
-            </div>
-
-        </div>
-
-
-        <!-- SEARCH -->
-
-        <div class="search-box">
-
-            <input
-                type="search"
-                id="searchInput"
-                placeholder="ابحث عن محاضرة..."
-                autocomplete="off">
-
-            <span>🔍</span>
-
-        </div>
-
-
-        <!-- SUBJECTS -->
-
-        <div id="subjectsContainer" class="subjects">
-
-            <div class="loading">
-                جاري تحميل المحاضرات...
-            </div>
-
-        </div>
-
-
+      <div class="section-heading">
+        <div><span class="eyebrow">LECTURE LIBRARY</span><h2>المكتبة الدراسية</h2></div>
+        <span class="total" id="totalLabel">جاري التحميل...</span>
+      </div>
+      <label class="search-box">
+        <span>⌕</span>
+        <input id="searchInput" type="search" placeholder="ابحث عن مادة أو محاضرة..." autocomplete="off">
+      </label>
+      <div id="subjects" class="subject-list">
+        <div class="loading">جاري تحميل المحاضرات...</div>
+      </div>
+      <div id="emptyState" class="empty hidden">ماكو نتائج تطابق البحث.</div>
+      <div id="errorState" class="error-box hidden">
+        <div class="error-symbol">!</div>
+        <h3>تعذر تحميل قائمة المحاضرات</h3>
+        <p id="errorMessage">تأكد من وجود ملف lectures.json في نفس مجلد الموقع.</p>
+        <button class="btn btn-secondary" id="retryBtn">إعادة المحاولة</button>
+      </div>
     </section>
+  </main>
 
-</main>
-
-
-<!-- PDF VIEWER -->
-
-<div class="viewer-overlay" id="viewer">
-
-    <div class="viewer-container">
-
-        <div class="viewer-header">
-
-            <div class="viewer-info">
-
-                <span class="pdf-icon">📄</span>
-
-                <div>
-                    <h3 id="viewerTitle">معاينة المحاضرة</h3>
-                    <small>PDF DOCUMENT VIEWER</small>
-                </div>
-
-            </div>
-
-            <button class="close-viewer"
-                    onclick="closeViewer()">
-                ✕
-            </button>
-
+  <div class="viewer hidden" id="viewer" role="dialog" aria-modal="true" aria-label="عارض المحاضرة">
+    <div class="viewer-shell">
+      <div class="viewer-header">
+        <div class="viewer-title"><span class="pdf-badge">PDF</span><div><strong id="viewerName">اسم المحاضرة</strong><small id="viewerSubject">اسم المادة</small></div></div>
+        <button class="close-viewer" id="closeViewer" aria-label="إغلاق">✕</button>
+      </div>
+      <div class="viewer-actions">
+        <a class="btn btn-primary" id="downloadBtn" href="#" download>⇩ تحميل المحاضرة</a>
+        <a class="btn btn-secondary" id="newTabBtn" href="#" target="_blank" rel="noopener">↗ فتح بنافذة جديدة</a>
+      </div>
+      <div class="pdf-stage" id="pdfStage">
+        <iframe id="pdfFrame" title="معاينة ملف PDF" loading="lazy"></iframe>
+        <div class="pdf-fallback hidden" id="pdfFallback">
+          <div class="pdf-badge large">PDF</div>
+          <h3>المعاينة غير مدعومة في هذا المتصفح</h3>
+          <p>افتح الملف بنافذة جديدة أو حمّله حتى تشاهده.</p>
+          <a class="btn btn-primary" id="fallbackOpen" href="#" target="_blank" rel="noopener">فتح ملف PDF</a>
         </div>
-
-
-        <div class="viewer-toolbar">
-
-            <a id="downloadButton"
-               class="download-btn"
-               href="#"
-               download>
-                ⬇ تحميل المحاضرة
-            </a>
-
-            <a id="openButton"
-               class="open-btn"
-               href="#"
-               target="_blank"
-               rel="noopener">
-                ↗ فتح في نافذة جديدة
-            </a>
-
-        </div>
-
-
-        <div class="pdf-frame-container">
-
-            <iframe
-                id="pdfFrame"
-                title="PDF Viewer"
-                src="about:blank">
-            </iframe>
-
-        </div>
-
+      </div>
     </div>
+  </div>
 
-</div>
-
-
-<footer>
-
-    <h3>CYBERACADEMY</h3>
-
-    <p>
-        منصة تعليمية لطلاب تقنيات الأمن السيبراني
-    </p>
-
-    <small>
-        © 2026 CYBERACADEMY - جميع الحقوق محفوظة
-    </small>
-
-</footer>
-
-
-<script src="script.js"></script>
-
+  <footer><strong>CYBER<span>ACADEMY</span></strong><small>مكتبة المحاضرات الدراسية</small></footer>
+  <script src="./script.js" defer></script>
 </body>
 </html>
