@@ -1,91 +1,566 @@
 "use strict";
-// Static website: no GitHub API, no API key, no token, no Actions.
-// Keep the original PDF filename in lectures.json and its path relative to this project.
 
-const SUBJECTS = [
- {id:"human-rights",name:"حقوق الإنسان",description:"محاضرات حقوق الإنسان",icon:"⚖"},
- {id:"information-systems",name:"نظم المعلومات",description:"محاضرات نظم المعلومات",icon:"▦"},
- {id:"programming",name:"برمجة",description:"محاضرات البرمجة",icon:"</>"},
- {id:"mathematics",name:"رياضيات",description:"محاضرات الرياضيات",icon:"∑"},
- {id:"electrical-fundamentals",name:"أسس كهرباء",description:"محاضرات أسس الكهرباء",icon:"ϟ"},
- {id:"drawing",name:"رسم",description:"محاضرات الرسم",icon:"✎"}
-];
-const $=id=>document.getElementById(id);
-let indexData=null,currentFiles=[],toastTimer=null;
+const JSON_FILE = "./lectures.json";
 
-document.addEventListener("DOMContentLoaded",init);
-async function init(){
- $("subjectsCount").textContent=SUBJECTS.length;
- $("browseButton").onclick=()=>$("subjectsSection").scrollIntoView({behavior:"smooth"});
- $("homeLink").onclick=e=>{e.preventDefault();backToSubjects();window.scrollTo({top:0,behavior:"smooth"});};
- $("backButton").onclick=backToSubjects;
- $("subjectSearch").oninput=renderSubjects;
- $("lectureSearch").oninput=filterLectures;
- $("closePreview").onclick=closePreview;
- $("previewModal").onclick=e=>{if(e.target===$("previewModal"))closePreview();};
- document.addEventListener("keydown",e=>{if(e.key==="Escape")closePreview();});
- try{
-  const response=await fetch("lectures.json",{cache:"no-store"});
-  if(!response.ok)throw new Error("lectures.json غير موجود");
-  indexData=await response.json();
-  if(!Array.isArray(indexData.subjects))throw new Error("صيغة ملف الفهرس غير صحيحة");
-  $("connectionText").textContent="المكتبة جاهزة";
-  renderSubjects();updateTotal();
- }catch(error){
-  console.error(error);$("connectionText").textContent="تعذر تحميل الفهرس";
-  $("subjectsGrid").innerHTML='<div class="empty">تعذر تحميل lectures.json. تأكد أنه بجانب index.html.</div>';
- }
+let subjectsData = [];
+
+const subjectsContainer =
+    document.getElementById("subjectsContainer");
+
+const searchInput =
+    document.getElementById("searchInput");
+
+const viewer =
+    document.getElementById("viewer");
+
+const pdfFrame =
+    document.getElementById("pdfFrame");
+
+
+// ===================================
+// LOAD JSON
+// ===================================
+
+async function loadLectures() {
+
+    subjectsContainer.innerHTML =
+        '<div class="loading">جاري تحميل المكتبة...</div>';
+
+    setStatus("جاري الاتصال", false);
+
+    try {
+
+        const response = await fetch(
+            JSON_FILE + "?t=" + Date.now()
+        );
+
+        if (!response.ok) {
+
+            throw new Error(
+                "تعذر تحميل lectures.json"
+            );
+
+        }
+
+        const data = await response.json();
+
+        if (!data.subjects ||
+            !Array.isArray(data.subjects)) {
+
+            throw new Error(
+                "تنسيق ملف JSON غير صحيح"
+            );
+
+        }
+
+        subjectsData = data.subjects;
+
+        renderSubjects(subjectsData);
+
+        updateStatistics();
+
+        setStatus("متصل", true);
+
+    } catch (error) {
+
+        console.error(error);
+
+        subjectsContainer.innerHTML = `
+            <div class="error">
+                ⚠️ تعذر تحميل المكتبة.
+                <br>
+                تأكد من وجود ملف lectures.json
+                في المجلد الرئيسي.
+                <br>
+                <button class="secondary-btn"
+                        onclick="loadLectures()">
+                    إعادة المحاولة
+                </button>
+            </div>
+        `;
+
+        setStatus("تعذر الاتصال", false);
+
+    }
+
 }
-function filesFor(id){const s=indexData?.subjects?.find(x=>x.id===id);return Array.isArray(s?.files)?s.files:[];}
-function renderSubjects(){
- if(!indexData)return;
- const q=$("subjectSearch").value.trim().toLocaleLowerCase("ar");
- const list=SUBJECTS.filter(s=>s.name.toLocaleLowerCase("ar").includes(q));
- $("subjectsGrid").innerHTML="";
- if(!list.length){$("subjectsGrid").innerHTML='<div class="empty">لا توجد مواد مطابقة للبحث.</div>';return;}
- list.forEach(s=>{
-  const card=document.createElement("article");card.className="card";
-  card.innerHTML=`<div class="card-icon">${s.icon}</div><h3>${esc(s.name)}</h3><p>${esc(s.description)}</p><div class="card-foot"><span>${filesFor(s.id).length} محاضرة</span><span>←</span></div>`;
-  card.onclick=()=>openSubject(s);$("subjectsGrid").appendChild(card);
- });
+
+
+// ===================================
+// STATUS
+// ===================================
+
+function setStatus(message, connected) {
+
+    const status =
+        document.getElementById("connectionStatus");
+
+    status.textContent = message;
+
+    const dot =
+        document.querySelector(".status-dot");
+
+    dot.style.background =
+        connected ? "#35e6aa" : "#ff5252";
+
+    dot.style.boxShadow =
+        connected
+            ? "0 0 15px #35e6aa"
+            : "0 0 15px #ff5252";
+
 }
-function openSubject(s){
- currentFiles=filesFor(s.id);
- $("subjectsSection").classList.add("hidden");$("hero").classList.add("hidden");document.querySelector(".stats").classList.add("hidden");
- $("lecturesSection").classList.remove("hidden");$("currentSubjectIcon").textContent=s.icon;$("currentSubjectName").textContent=s.name;$("currentSubjectDescription").textContent=s.description;
- $("lectureSearch").value="";renderLectures(currentFiles);window.scrollTo({top:0,behavior:"smooth"});
+
+
+// ===================================
+// STATISTICS
+// ===================================
+
+function updateStatistics() {
+
+    const totalSubjects =
+        subjectsData.length;
+
+    const totalLectures =
+        subjectsData.reduce(
+            (total, subject) => {
+
+                return total +
+                    (Array.isArray(subject.files)
+                        ? subject.files.length
+                        : 0);
+
+            },
+            0
+        );
+
+    document.getElementById(
+        "subjectCount"
+    ).textContent = totalSubjects;
+
+    document.getElementById(
+        "lectureCount"
+    ).textContent = totalLectures;
+
 }
-function renderLectures(files){
- $("lecturesList").innerHTML="";$("lectureCount").textContent=files.length+" محاضرة";
- if(!files.length){$("lecturesList").innerHTML='<div class="empty">لا توجد محاضرات حالياً. أضف ملف PDF إلى مجلد المادة ثم سجّله في lectures.json.</div>';return;}
- files.forEach(file=>{
-  const path=encodePath(file.path);const row=document.createElement("article");row.className="lecture";
-  const info=document.createElement("div");info.className="file-info";info.innerHTML='<span class="pdf">PDF</span><div><h3></h3><p></p></div>';
-  info.querySelector("h3").textContent=file.name;info.querySelector("p").textContent=typeof file.size==="number"?formatSize(file.size):(file.size||"ملف PDF");
-  const actions=document.createElement("div");actions.className="actions";
-  const preview=document.createElement("button");preview.textContent="◉ معاينة";preview.onclick=()=>showPreview(file,path);
-  const download=document.createElement("a");download.className="download";download.textContent="⇩ تحميل";download.href=path;download.download=file.name;
-  actions.append(preview,download);row.append(info,actions);$("lecturesList").appendChild(row);
- });
+
+
+// ===================================
+// SAFE URL
+// ===================================
+
+function getFileURL(path) {
+
+    if (typeof path !== "string" || !path.trim()) {
+
+        throw new Error("مسار الملف فارغ");
+
+    }
+
+    const cleanPath = path.trim();
+
+    if (
+        cleanPath.startsWith("/") ||
+        cleanPath.includes("\\") ||
+        cleanPath.split("/").some(
+            part => part === ".."
+        )
+    ) {
+
+        throw new Error("مسار الملف غير صالح");
+
+    }
+
+    const encodedPath = cleanPath
+        .split("/")
+        .map(part => encodeURIComponent(part))
+        .join("/");
+
+    return new URL(
+        encodedPath,
+        document.baseURI
+    ).href;
+
 }
-function showPreview(file,path){
- if(!path){toast("مسار الملف غير صحيح");return;}
- $("previewTitle").textContent=file.name;$("pdfFrame").src=path;$("previewDownload").href=path;$("previewDownload").download=file.name;
- $("previewModal").classList.remove("hidden");document.body.style.overflow="hidden";
+
+
+// ===================================
+// RENDER SUBJECTS
+// ===================================
+
+function renderSubjects(subjects) {
+
+    subjectsContainer.innerHTML = "";
+
+    if (!subjects.length) {
+
+        subjectsContainer.innerHTML =
+            '<div class="empty">لا توجد مواد دراسية حالياً.</div>';
+
+        return;
+
+    }
+
+    subjects.forEach((subject, index) => {
+
+        const files = Array.isArray(subject.files)
+            ? subject.files
+            : [];
+
+        const card = document.createElement("div");
+
+        card.className = "subject-card";
+
+        const header = document.createElement("div");
+
+        header.className = "subject-header";
+
+        const name = document.createElement("div");
+
+        name.className = "subject-name";
+
+        const icon = document.createElement("div");
+
+        icon.className = "subject-icon";
+
+        icon.textContent = "📁";
+
+        const title = document.createElement("span");
+
+        title.textContent = subject.name ||
+                            subject.id ||
+                            "مادة دراسية";
+
+        name.appendChild(icon);
+
+        name.appendChild(title);
+
+        const count = document.createElement("span");
+
+        count.className = "subject-count";
+
+        count.textContent =
+            files.length + " محاضرة";
+
+        header.appendChild(name);
+
+        header.appendChild(count);
+
+        const filesContainer =
+            document.createElement("div");
+
+        filesContainer.className = "subject-files";
+
+        files.forEach(file => {
+
+            filesContainer.appendChild(
+                createLectureItem(file)
+            );
+
+        });
+
+        header.addEventListener("click", () => {
+
+            card.classList.toggle("open");
+
+        });
+
+        card.appendChild(header);
+
+        card.appendChild(filesContainer);
+
+        subjectsContainer.appendChild(card);
+
+    });
+
 }
-function closePreview(){$("previewModal").classList.add("hidden");$("pdfFrame").src="about:blank";document.body.style.overflow="";}
-function filterLectures(){const q=$("lectureSearch").value.trim().toLocaleLowerCase("ar");renderLectures(currentFiles.filter(f=>String(f.name).toLocaleLowerCase("ar").includes(q)));}
-function backToSubjects(){closePreview();$("lecturesSection").classList.add("hidden");$("subjectsSection").classList.remove("hidden");$("hero").classList.remove("hidden");document.querySelector(".stats").classList.remove("hidden");}
-function updateTotal(){$("filesCount").textContent=SUBJECTS.reduce((n,s)=>n+filesFor(s.id).length,0);}
-function encodePath(path){
- if(typeof path!=="string" || !path.trim()) return "";
- // Keep leading slash (GitHub Pages project-site base path) and encode each path segment.
- return path.split("/").map((part,index)=>{
-  if(index===0 && part==="") return "";
-  try{return encodeURIComponent(decodeURIComponent(part));}
-  catch(_){return encodeURIComponent(part);}
- }).join("/");
+
+
+// ===================================
+// CREATE LECTURE
+// ===================================
+
+function createLectureItem(file) {
+
+    const item = document.createElement("div");
+
+    item.className = "lecture-item";
+
+    const info = document.createElement("div");
+
+    info.className = "lecture-info";
+
+    const icon = document.createElement("div");
+
+    icon.className = "lecture-icon";
+
+    icon.textContent = "📄";
+
+    const details = document.createElement("div");
+
+    const title = document.createElement("h4");
+
+    title.textContent = file.name || "محاضرة بدون اسم";
+
+    const size = document.createElement("small");
+
+    size.textContent = formatSize(file.size || 0);
+
+    details.appendChild(title);
+
+    details.appendChild(size);
+
+    info.appendChild(icon);
+
+    info.appendChild(details);
+
+    const actions = document.createElement("div");
+
+    actions.className = "lecture-actions";
+
+    const preview = document.createElement("button");
+
+    preview.className = "action-btn preview-btn";
+
+    preview.textContent = "👁 معاينة";
+
+    preview.addEventListener("click", () => {
+
+        openViewer(file);
+
+    });
+
+    const download = document.createElement("a");
+
+    download.className = "action-btn";
+
+    download.textContent = "⬇ تحميل";
+
+    download.addEventListener("click", event => {
+
+        try {
+
+            download.href = getFileURL(file.path);
+
+            download.download = file.name || "lecture.pdf";
+
+        } catch (error) {
+
+            event.preventDefault();
+
+            alert(error.message);
+
+        }
+
+    });
+
+    actions.appendChild(preview);
+
+    actions.appendChild(download);
+
+    item.appendChild(info);
+
+    item.appendChild(actions);
+
+    return item;
+
 }
-function formatSize(bytes){if(!Number.isFinite(Number(bytes))||Number(bytes)<=0)return "ملف PDF";const units=["B","KB","MB","GB"];let size=Number(bytes),i=0;while(size>=1024&&i<units.length-1){size/=1024;i++;}return size.toFixed(1)+" "+units[i];}
-function esc(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));}
-function toast(msg){$("toast").textContent=msg;$("toast").classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.remove("show"),2800);}
+
+
+// ===================================
+// PDF VIEWER
+// ===================================
+
+function openViewer(file) {
+
+    try {
+
+        const fileURL = getFileURL(file.path);
+
+        if (!file.path.toLowerCase().endsWith(".pdf")) {
+
+            alert("هذا الملف ليس PDF");
+
+            return;
+
+        }
+
+        document.getElementById(
+            "viewerTitle"
+        ).textContent = file.name;
+
+        document.getElementById(
+            "downloadButton"
+        ).href = fileURL;
+
+        document.getElementById(
+            "downloadButton"
+        ).download = file.name;
+
+        document.getElementById(
+            "openButton"
+        ).href = fileURL;
+
+        pdfFrame.src =
+            fileURL + "#toolbar=1&navpanes=0&view=FitH";
+
+        viewer.classList.add("active");
+
+        document.body.style.overflow = "hidden";
+
+    } catch (error) {
+
+        console.error(error);
+
+        alert("تعذر فتح الملف: " + error.message);
+
+    }
+
+}
+
+
+// ===================================
+// CLOSE VIEWER
+// ===================================
+
+function closeViewer() {
+
+    viewer.classList.remove("active");
+
+    pdfFrame.src = "about:blank";
+
+    document.body.style.overflow = "";
+
+}
+
+
+// ===================================
+// CLOSE ON BACKGROUND
+// ===================================
+
+viewer.addEventListener("click", event => {
+
+    if (event.target === viewer) {
+
+        closeViewer();
+
+    }
+
+});
+
+
+// ===================================
+// SEARCH
+// ===================================
+
+searchInput.addEventListener("input", () => {
+
+    const query =
+        searchInput.value.trim().toLowerCase();
+
+    if (!query) {
+
+        renderSubjects(subjectsData);
+
+        return;
+
+    }
+
+    const filtered = subjectsData
+        .map(subject => {
+
+            const matchingFiles =
+                (subject.files || []).filter(file => {
+
+                    return (
+                        (file.name || "")
+                            .toLowerCase()
+                            .includes(query)
+                    );
+
+                });
+
+            const subjectMatches =
+                (subject.name || subject.id || "")
+                    .toLowerCase()
+                    .includes(query);
+
+            return {
+
+                ...subject,
+
+                files: subjectMatches
+                    ? subject.files
+                    : matchingFiles
+
+            };
+
+        })
+        .filter(subject => subject.files.length > 0);
+
+    renderSubjects(filtered);
+
+});
+
+
+// ===================================
+// FILE SIZE
+// ===================================
+
+function formatSize(bytes) {
+
+    if (!bytes) {
+
+        return "ملف PDF";
+
+    }
+
+    const mb = bytes / (1024 * 1024);
+
+    if (mb < 1) {
+
+        return (bytes / 1024).toFixed(1) + " KB";
+
+    }
+
+    return mb.toFixed(2) + " MB";
+
+}
+
+
+// ===================================
+// SCROLL
+// ===================================
+
+function scrollToLectures() {
+
+    document.getElementById(
+        "library"
+    ).scrollIntoView({
+
+        behavior: "smooth"
+
+    });
+
+}
+
+
+// ===================================
+// KEYBOARD
+// ===================================
+
+document.addEventListener("keydown", event => {
+
+    if (event.key === "Escape") {
+
+        closeViewer();
+
+    }
+
+});
+
+
+// ===================================
+// START
+// ===================================
+
+loadLectures();
