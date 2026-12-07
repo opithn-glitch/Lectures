@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="theme-color" content="#080d18">
+
+    <meta name="description"
+          content="CYBER ACADEMY - مكتبة محاضرات قسم تقنيات الأمن السيبراني">
+
+    <title>CYBER ACADEMY | مكتبة المحاضرات</title>
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap"
+          rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- Background -->
+    <div class="background-effects">
+        <div class="glow glow-one"></div>
+        <div class="glow glow-two"></div>
+        <div class="grid-overlay"></div>
+    </div>
+
+    <!-- Header -->
+    <header class="header">
+
+        <div class="header-container">
+
+            <a href="#" class="logo">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+
+                <div class="logo-text">
+                    <h1>CYBER<span>ACADEMY</span></h1>
+                    <small>LEARNING MANAGEMENT SYSTEM</small>
+                </div>
+            </a>
+
+            <div class="header-status">
+                <span class="status-dot"></span>
+                <span id="connectionText">جاري الاتصال...</span>
+            </div>
+
+        </div>
+
+    </header>
+
+    <!-- Main -->
+    <main class="main-container">
+
+        <!-- Hero -->
+        <section class="hero">
+
+            <div class="hero-content">
+
+                <div class="hero-badge">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                    مكتبة تعليمية رقمية
+                </div>
+
+                <h2>
+                    مستقبلك يبدأ من
+                    <span>المعرفة</span>
+                </h2>
+
+                <p>
+                    منصة تجمع محاضرات قسم تقنيات الأمن السيبراني
+                    في مكان واحد، لتسهيل الوصول إلى المواد الدراسية
+                    وتحميلها ومراجعتها.
+                </p>
+
+                <div class="hero-buttons">
+
+                    <a href="#subjects" class="primary-button">
+                        <i class="fa-solid fa-book-open"></i>
+                        تصفح المحاضرات
+                    </a>
+
+                    <button class="secondary-button" onclick="refreshLibrary()">
+                        <i class="fa-solid fa-rotate"></i>
+                        تحديث المكتبة
+                    </button>
+
+                </div>
+
+            </div>
+
+            <div class="hero-graphic">
+
+                <div class="graphic-circle">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+
+                <div class="floating-card card-one">
+                    <i class="fa-solid fa-file-pdf"></i>
+                    PDF
+                </div>
+
+                <div class="floating-card card-two">
+                    <i class="fa-solid fa-code"></i>
+                    CODE
+                </div>
+
+                <div class="floating-card card-three">
+                    <i class="fa-solid fa-lock"></i>
+                    SECURITY
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- Statistics -->
+        <section class="statistics">
+
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fa-solid fa-book"></i>
+                </div>
+
+                <div>
+                    <h3 id="subjectsCount">6</h3>
+                    <p>المواد الدراسية</p>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fa-solid fa-file-pdf"></i>
+                </div>
+
+                <div>
+                    <h3 id="filesCount">0</h3>
+                    <p>المحاضرات المتوفرة</p>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fa-solid fa-cloud-arrow-down"></i>
+                </div>
+
+                <div>
+                    <h3>PDF</h3>
+                    <p>تحميل مباشر</p>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Subjects -->
+        <section class="subjects-section" id="subjects">
+
+            <div class="section-heading">
+
+                <div>
+                    <span class="section-label">STUDY MATERIALS</span>
+                    <h2>المواد الدراسية</h2>
+                    <p>اختر المادة للوصول إلى محاضراتها.</p>
+                </div>
+
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+
+                    <input
+                        type="text"
+                        id="subjectSearch"
+                        placeholder="ابحث عن مادة..."
+                        autocomplete="off">
+                </div>
+
+            </div>
+
+            <div class="subjects-grid" id="subjectsGrid">
+
+                <div class="loading-card">
+                    <div class="loader"></div>
+                    <p>جاري تحميل المواد...</p>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- Lectures -->
+        <section class="lectures-section hidden" id="lecturesSection">
+
+            <div class="lectures-header">
+
+                <button class="back-button" onclick="backToSubjects()">
+                    <i class="fa-solid fa-arrow-right"></i>
+                    العودة للمواد
+                </button>
+
+                <div class="current-subject">
+                    <div class="current-subject-icon" id="currentSubjectIcon">
+                        <i class="fa-solid fa-book"></i>
+                    </div>
+
+                    <div>
+                        <h2 id="currentSubjectName">اسم المادة</h2>
+                        <p id="currentSubjectDescription">محاضرات المادة</p>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="lecture-toolbar">
+
+                <div class="lecture-count">
+                    <i class="fa-solid fa-folder-open"></i>
+                    <span id="lectureCount">0 محاضرة</span>
+                </div>
+
+                <div class="lecture-search">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+
+                    <input
+                        type="text"
+                        id="lectureSearch"
+                        placeholder="ابحث عن محاضرة...">
+                </div>
+
+            </div>
+
+            <div class="lectures-list" id="lecturesList">
+
+            </div>
+
+        </section>
+
+        <!-- Preview Modal -->
+        <div class="modal hidden" id="previewModal">
+
+            <div class="modal-content">
+
+                <div class="modal-header">
+
+                    <div class="modal-title">
+                        <i class="fa-solid fa-file-pdf"></i>
+                        <span id="previewTitle">معاينة المحاضرة</span>
+                    </div>
+
+                    <div class="modal-actions">
+
+                        <a href="#"
+                           id="previewDownload"
+                           class="modal-download"
+                           target="_blank">
+                            <i class="fa-solid fa-download"></i>
+                            تحميل
+                        </a>
+
+                        <button class="close-modal" onclick="closePreview()">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <div class="pdf-container">
+                    <iframe
+                        id="pdfFrame"
+                        title="PDF Preview">
+                    </iframe>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Toast -->
+        <div class="toast" id="toast"></div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+
+        <div class="footer-logo">
+            <i class="fa-solid fa-shield-halved"></i>
+            CYBER ACADEMY
+        </div>
+
+        <p>
+            منصة تعليمية لطلاب قسم تقنيات الأمن السيبراني
+        </p>
+
+        <span>
+            © 2026 CYBER ACADEMY - جميع الحقوق محفوظة
+        </span>
+
+    </footer>
+
+    <script src="script.js"></script>
+
+</body>
+</html>
