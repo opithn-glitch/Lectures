@@ -75,6 +75,8 @@ let toastTimer = null;
 
 const subjectCache = new Map();
 
+const subjectErrors = new Map();
+
 
 /* =====================================
    ELEMENTS
@@ -179,39 +181,93 @@ async function getGitHubFiles(folder) {
         `${CONFIG.OWNER}/${CONFIG.REPO}/contents/` +
         `${path}?ref=${encodeURIComponent(CONFIG.BRANCH)}`;
 
-    const response = await fetch(url, {
+    let response;
 
-        method: "GET",
+    try {
 
-        headers: {
-            "Accept": "application/vnd.github+json"
-        }
+        response = await fetch(url, {
 
-    });
+            method: "GET",
+
+            cache: "no-store",
+
+            headers: {
+                "Accept": "application/vnd.github+json"
+            }
+
+        });
+
+    } catch (error) {
+
+        throw new Error(
+            "فشل الاتصال بالإنترنت أو بخوادم GitHub."
+        );
+
+    }
+
+    let data;
+
+    try {
+
+        data = await response.json();
+
+    } catch (error) {
+
+        throw new Error(
+            "تعذر قراءة استجابة GitHub."
+        );
+
+    }
+
+
+    /* Folder not found */
 
     if (response.status === 404) {
+
+        console.warn(
+            "GitHub folder not found:",
+            path
+        );
 
         return [];
 
     }
 
+
+    /* API rate limit */
+
     if (response.status === 403) {
 
         throw new Error(
-            "تم تجاوز الحد المسموح لطلبات GitHub API."
+            "تم تجاوز الحد المسموح لطلبات GitHub API: " +
+            (data.message || "")
         );
 
     }
+
+
+    /* Repository access error */
+
+    if (response.status === 401) {
+
+        throw new Error(
+            "لا توجد صلاحية للوصول إلى المستودع."
+        );
+
+    }
+
+
+    /* Other errors */
 
     if (!response.ok) {
 
         throw new Error(
-            `GitHub API Error: ${response.status}`
+            `GitHub API Error ${response.status}: ` +
+            (data.message || "Unknown error")
         );
 
     }
 
-    const data = await response.json();
 
     if (!Array.isArray(data)) {
 
@@ -219,12 +275,15 @@ async function getGitHubFiles(folder) {
 
     }
 
+
+    /* Extract PDF files */
+
     return data
 
         .filter(file => {
 
             return file.type === "file" &&
-                   file.name.toLowerCase().endsWith(".pdf");
+                file.name.toLowerCase().endsWith(".pdf");
 
         })
 
@@ -244,15 +303,15 @@ async function getGitHubFiles(folder) {
 
         }))
 
-        .sort((a, b) =>
+        .sort((a, b) => {
 
-            a.name.localeCompare(
+            return a.name.localeCompare(
                 b.name,
                 "ar",
                 { numeric: true }
-            )
+            );
 
-        );
+        });
 
 }
 
@@ -269,42 +328,76 @@ async function loadAllSubjects() {
 
     let successfulRequests = 0;
 
-    for (const subject of SUBJECTS) {
+    subjectErrors.clear();
 
-        try {
 
-            const files =
-                await getGitHubFiles(subject.folder);
+    const results = await Promise.all(
 
-            subjectCache.set(
-                subject.folder,
-                files
-            );
+        SUBJECTS.map(async subject => {
 
-            totalFiles += files.length;
+            try {
 
-            successfulRequests++;
+                const files =
+                    await getGitHubFiles(subject.folder);
 
-        } catch (error) {
+                subjectCache.set(
+                    subject.folder,
+                    files
+                );
 
-            console.error(
-                subject.name,
-                error
-            );
+                successfulRequests++;
 
-            subjectCache.set(
-                subject.folder,
-                []
-            );
+                totalFiles += files.length;
 
-        }
+                return {
+                    success: true,
+                    subject: subject.name,
+                    files: files.length
+                };
 
-    }
+            } catch (error) {
+
+                console.error(
+                    "Subject loading error:",
+                    subject.name,
+                    error
+                );
+
+                subjectCache.set(
+                    subject.folder,
+                    []
+                );
+
+                subjectErrors.set(
+                    subject.folder,
+                    error.message
+                );
+
+                return {
+                    success: false,
+                    subject: subject.name,
+                    error: error.message
+                };
+
+            }
+
+        })
+
+    );
+
+
+    /* Update total files */
 
     elements.filesCount.textContent =
         totalFiles;
 
+
+    /* Render subjects */
+
     renderSubjects(SUBJECTS);
+
+
+    /* Connection status */
 
     if (successfulRequests === SUBJECTS.length) {
 
@@ -314,12 +407,17 @@ async function loadAllSubjects() {
 
         setConnectionStatus("اتصال جزئي");
 
+        console.warn(
+            "Some subjects failed:",
+            results.filter(item => !item.success)
+        );
+
     } else {
 
         setConnectionStatus("تعذر الاتصال");
 
         showToast(
-            "تعذر الاتصال بـ GitHub. تحقق من إعدادات المستودع."
+            "تعذر الاتصال بـ GitHub. تحقق من المستودع."
         );
 
     }
@@ -338,15 +436,21 @@ function renderSubjects(subjects) {
     if (!subjects.length) {
 
         elements.subjectsGrid.innerHTML = `
+
             <div class="empty-state">
+
                 <i class="fa-solid fa-magnifying-glass"></i>
+
                 لا توجد مواد مطابقة للبحث.
+
             </div>
+
         `;
 
         return;
 
     }
+
 
     subjects.forEach(subject => {
 
@@ -358,10 +462,13 @@ function renderSubjects(subjects) {
 
         card.className = "subject-card";
 
+
         card.innerHTML = `
 
             <div class="subject-icon">
+
                 <i class="fa-solid ${subject.icon}"></i>
+
             </div>
 
             <h3>${escapeHTML(subject.name)}</h3>
@@ -371,8 +478,11 @@ function renderSubjects(subjects) {
             <div class="subject-footer">
 
                 <span>
+
                     <i class="fa-solid fa-file-pdf"></i>
+
                     ${files.length} محاضرة
+
                 </span>
 
                 <i class="fa-solid fa-arrow-left"></i>
@@ -381,11 +491,13 @@ function renderSubjects(subjects) {
 
         `;
 
+
         card.addEventListener("click", () => {
 
             openSubject(subject);
 
         });
+
 
         elements.subjectsGrid.appendChild(card);
 
@@ -406,24 +518,36 @@ async function openSubject(subject) {
 
     elements.lecturesSection.classList.remove("hidden");
 
+
     elements.currentSubjectName.textContent =
         subject.name;
 
     elements.currentSubjectDescription.textContent =
         subject.description;
 
+
     elements.currentSubjectIcon.innerHTML = `
+
         <i class="fa-solid ${subject.icon}"></i>
+
     `;
+
 
     elements.lecturesList.innerHTML = `
+
         <div class="loading-card">
+
             <div class="loader"></div>
+
             <p>جاري تحميل المحاضرات...</p>
+
         </div>
+
     `;
 
+
     elements.lectureSearch.value = "";
+
 
     window.scrollTo({
 
@@ -433,6 +557,7 @@ async function openSubject(subject) {
 
     });
 
+
     try {
 
         const files =
@@ -440,10 +565,14 @@ async function openSubject(subject) {
 
         currentFiles = files;
 
+
         subjectCache.set(
             subject.folder,
             files
         );
+
+        subjectErrors.delete(subject.folder);
+
 
         renderLectures(files);
 
@@ -451,16 +580,32 @@ async function openSubject(subject) {
 
         updateTotalFiles();
 
+
     } catch (error) {
 
         console.error(error);
 
+
         elements.lecturesList.innerHTML = `
+
             <div class="empty-state">
+
                 <i class="fa-solid fa-triangle-exclamation"></i>
-                <p>تعذر تحميل ملفات هذه المادة.</p>
+
+                <h3>تعذر تحميل ملفات هذه المادة</h3>
+
                 <p>${escapeHTML(error.message)}</p>
+
+                <button
+                    class="action-button"
+                    onclick="refreshLibrary()">
+
+                    إعادة المحاولة
+
+                </button>
+
             </div>
+
         `;
 
     }
@@ -476,22 +621,44 @@ function renderLectures(files) {
 
     elements.lecturesList.innerHTML = "";
 
+
     elements.lectureCount.textContent =
         `${files.length} محاضرة`;
 
+
     if (!files.length) {
 
+        const error =
+            currentSubject
+                ? subjectErrors.get(currentSubject.folder)
+                : null;
+
+
         elements.lecturesList.innerHTML = `
+
             <div class="empty-state">
+
                 <i class="fa-solid fa-folder-open"></i>
-                <h3>لا توجد محاضرات حالياً</h3>
-                <p>سيتم عرض الملفات تلقائياً عند إضافتها إلى GitHub.</p>
+
+                <h3>
+                    ${error ? "تعذر تحميل المحاضرات" : "لا توجد محاضرات حالياً"}
+                </h3>
+
+                <p>
+                    ${error
+                        ? escapeHTML(error)
+                        : "سيتم عرض الملفات تلقائياً عند إضافتها إلى GitHub."
+                    }
+                </p>
+
             </div>
+
         `;
 
         return;
 
     }
+
 
     files.forEach(file => {
 
@@ -500,10 +667,16 @@ function renderLectures(files) {
 
         item.className = "lecture-item";
 
+
+        /* File information */
+
         const info =
             document.createElement("div");
 
         info.className = "lecture-info";
+
+
+        /* PDF icon */
 
         const icon =
             document.createElement("div");
@@ -511,20 +684,27 @@ function renderLectures(files) {
         icon.className = "pdf-icon";
 
         icon.innerHTML = `
+
             <i class="fa-solid fa-file-pdf"></i>
+
         `;
+
+
+        /* Text */
 
         const textContainer =
             document.createElement("div");
 
+
         const title =
             document.createElement("h3");
 
-        /*
-          اسم الملف الأصلي كما هو
-        */
 
-        title.textContent = file.name;
+        /* Original filename */
+
+        title.textContent =
+            file.name;
+
 
         const size =
             document.createElement("p");
@@ -532,34 +712,50 @@ function renderLectures(files) {
         size.textContent =
             formatFileSize(file.size);
 
+
         textContainer.appendChild(title);
 
         textContainer.appendChild(size);
 
+
         info.appendChild(icon);
 
         info.appendChild(textContainer);
+
+
+        /* Actions */
 
         const actions =
             document.createElement("div");
 
         actions.className = "lecture-actions";
 
+
+        /* Preview button */
+
         const previewButton =
             document.createElement("button");
 
-        previewButton.className = "action-button";
+        previewButton.className =
+            "action-button";
 
         previewButton.innerHTML = `
+
             <i class="fa-solid fa-eye"></i>
+
             معاينة
+
         `;
+
 
         previewButton.addEventListener("click", () => {
 
             previewLecture(file);
 
         });
+
+
+        /* Download button */
 
         const downloadButton =
             document.createElement("button");
@@ -568,9 +764,13 @@ function renderLectures(files) {
             "action-button download-button";
 
         downloadButton.innerHTML = `
+
             <i class="fa-solid fa-download"></i>
+
             تحميل
+
         `;
+
 
         downloadButton.addEventListener("click", () => {
 
@@ -578,13 +778,16 @@ function renderLectures(files) {
 
         });
 
+
         actions.appendChild(previewButton);
 
         actions.appendChild(downloadButton);
 
+
         item.appendChild(info);
 
         item.appendChild(actions);
+
 
         elements.lecturesList.appendChild(item);
 
@@ -607,19 +810,36 @@ function previewLecture(file) {
 
     }
 
+
     elements.previewTitle.textContent =
         file.name;
+
+
+    /* Display PDF */
 
     elements.pdfFrame.src =
         file.downloadUrl;
 
+
+    /* Download link */
+
     elements.previewDownload.href =
-        file.htmlUrl || file.downloadUrl;
+        file.downloadUrl;
+
+    elements.previewDownload.download =
+        file.name;
+
+    elements.previewDownload.target =
+        "_blank";
+
 
     elements.previewDownload.setAttribute(
         "aria-label",
         `تحميل ${file.name}`
     );
+
+
+    /* Open modal */
 
     elements.previewModal.classList.remove("hidden");
 
@@ -636,12 +856,15 @@ function closePreview() {
 
     elements.previewModal.classList.add("hidden");
 
-    elements.pdfFrame.src = "about:blank";
+    elements.pdfFrame.src =
+        "about:blank";
 
     document.body.style.overflow = "";
 
 }
 
+
+/* Close by clicking outside */
 
 elements.previewModal.addEventListener(
     "click",
@@ -656,6 +879,8 @@ elements.previewModal.addEventListener(
     }
 );
 
+
+/* Close with Escape */
 
 document.addEventListener("keydown", event => {
 
@@ -674,7 +899,9 @@ document.addEventListener("keydown", event => {
 
 async function downloadLecture(file) {
 
-    const downloadUrl = file.downloadUrl;
+    const downloadUrl =
+        file.downloadUrl;
+
 
     if (!downloadUrl) {
 
@@ -684,41 +911,55 @@ async function downloadLecture(file) {
 
     }
 
+
     showToast("جاري تجهيز الملف...");
+
 
     try {
 
         const response =
             await fetch(downloadUrl);
 
+
         if (!response.ok) {
 
-            throw new Error("Download failed");
+            throw new Error(
+                `Download failed: ${response.status}`
+            );
 
         }
+
 
         const blob =
             await response.blob();
 
+
         const objectUrl =
             URL.createObjectURL(blob);
+
 
         const link =
             document.createElement("a");
 
-        link.href = objectUrl;
 
-        /*
-          الاحتفاظ باسم الملف الأصلي
-        */
+        link.href =
+            objectUrl;
 
-        link.download = file.name;
+
+        /* Preserve original filename */
+
+        link.download =
+            file.name;
+
 
         document.body.appendChild(link);
 
+
         link.click();
 
+
         link.remove();
+
 
         setTimeout(() => {
 
@@ -726,21 +967,28 @@ async function downloadLecture(file) {
 
         }, 30000);
 
-        showToast("بدأ تحميل المحاضرة بنجاح.");
+
+        showToast(
+            "بدأ تحميل المحاضرة بنجاح."
+        );
+
 
     } catch (error) {
 
-        console.error(error);
+        console.error(
+            "Download error:",
+            error
+        );
 
-        /*
-          بديل إذا فشل التحميل المباشر
-        */
+
+        /* Fallback */
 
         window.open(
             downloadUrl,
             "_blank",
             "noopener"
         );
+
 
         showToast(
             "تعذر التنزيل المباشر. تم فتح رابط الملف."
@@ -762,6 +1010,7 @@ function filterSubjects() {
             .trim()
             .toLowerCase();
 
+
     const filtered =
         SUBJECTS.filter(subject => {
 
@@ -770,6 +1019,7 @@ function filterSubjects() {
                 .includes(query);
 
         });
+
 
     renderSubjects(filtered);
 
@@ -787,6 +1037,7 @@ function filterLectures() {
             .trim()
             .toLowerCase();
 
+
     const filtered =
         currentFiles.filter(file => {
 
@@ -795,6 +1046,7 @@ function filterLectures() {
                 .includes(query);
 
         });
+
 
     renderLectures(filtered);
 
@@ -811,9 +1063,11 @@ function backToSubjects() {
 
     elements.subjectsSection.classList.remove("hidden");
 
+
     currentSubject = null;
 
     currentFiles = [];
+
 
     window.scrollTo({
 
@@ -834,15 +1088,23 @@ async function refreshLibrary() {
 
     showToast("جاري تحديث المكتبة...");
 
+
     subjectCache.clear();
+
+    subjectErrors.clear();
+
 
     await loadAllSubjects();
 
+
     if (currentSubject) {
 
-        await openSubject(currentSubject);
+        const subject = currentSubject;
+
+        await openSubject(subject);
 
     }
+
 
     showToast("تم تحديث المكتبة.");
 
@@ -857,11 +1119,13 @@ function updateTotalFiles() {
 
     let total = 0;
 
+
     subjectCache.forEach(files => {
 
         total += files.length;
 
     });
+
 
     elements.filesCount.textContent =
         total;
@@ -893,24 +1157,36 @@ function formatFileSize(bytes) {
 
     }
 
+
     const units = [
+
         "B",
+
         "KB",
+
         "MB",
+
         "GB"
+
     ];
+
 
     let size = bytes;
 
     let index = 0;
 
-    while (size >= 1024 && index < units.length - 1) {
+
+    while (
+        size >= 1024 &&
+        index < units.length - 1
+    ) {
 
         size /= 1024;
 
         index++;
 
     }
+
 
     return `${size.toFixed(2)} ${units[index]}`;
 
@@ -924,7 +1200,9 @@ function formatFileSize(bytes) {
 function escapeHTML(value) {
 
     return String(value).replace(
+
         /[&<>"']/g,
+
         character => {
 
             const entities = {
@@ -941,9 +1219,11 @@ function escapeHTML(value) {
 
             };
 
+
             return entities[character];
 
         }
+
     );
 
 }
@@ -958,9 +1238,12 @@ function showToast(message) {
     elements.toast.textContent =
         message;
 
+
     elements.toast.classList.add("show");
 
+
     clearTimeout(toastTimer);
+
 
     toastTimer = setTimeout(() => {
 
@@ -969,3 +1252,20 @@ function showToast(message) {
     }, 3000);
 
 }
+
+
+/* =====================================
+   GLOBAL FUNCTIONS
+===================================== */
+
+window.openSubject = openSubject;
+
+window.backToSubjects = backToSubjects;
+
+window.refreshLibrary = refreshLibrary;
+
+window.closePreview = closePreview;
+
+window.previewLecture = previewLecture;
+
+window.downloadLecture = downloadLecture;
