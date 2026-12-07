@@ -2,6 +2,16 @@
   "version": 1,
   "subjects": [
     {
+      "id": "mathematics",
+      "name": "الرياضيات",
+      "files": [
+        {
+          "name": "محاضرة 1 - المتجهات",
+          "path": "lectures/mathematics/lecture1.pdf"
+        }
+      ]
+    },
+    {
       "id": "drawing",
       "name": "الرسم",
       "files": [
