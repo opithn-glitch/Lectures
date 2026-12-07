@@ -61,7 +61,7 @@ function renderLectures(files){
  files.forEach(file=>{
   const path=encodePath(file.path);const row=document.createElement("article");row.className="lecture";
   const info=document.createElement("div");info.className="file-info";info.innerHTML='<span class="pdf">PDF</span><div><h3></h3><p></p></div>';
-  info.querySelector("h3").textContent=file.name;info.querySelector("p").textContent=file.size||"ملف PDF";
+  info.querySelector("h3").textContent=file.name;info.querySelector("p").textContent=typeof file.size==="number"?formatSize(file.size):(file.size||"ملف PDF");
   const actions=document.createElement("div");actions.className="actions";
   const preview=document.createElement("button");preview.textContent="◉ معاينة";preview.onclick=()=>showPreview(file,path);
   const download=document.createElement("a");download.className="download";download.textContent="⇩ تحميل";download.href=path;download.download=file.name;
@@ -77,6 +77,15 @@ function closePreview(){$("previewModal").classList.add("hidden");$("pdfFrame").
 function filterLectures(){const q=$("lectureSearch").value.trim().toLocaleLowerCase("ar");renderLectures(currentFiles.filter(f=>String(f.name).toLocaleLowerCase("ar").includes(q)));}
 function backToSubjects(){closePreview();$("lecturesSection").classList.add("hidden");$("subjectsSection").classList.remove("hidden");$("hero").classList.remove("hidden");document.querySelector(".stats").classList.remove("hidden");}
 function updateTotal(){$("filesCount").textContent=SUBJECTS.reduce((n,s)=>n+filesFor(s.id).length,0);}
-function encodePath(path){return String(path||"").split("/").map(encodeURIComponent).join("/");}
+function encodePath(path){
+ if(typeof path!=="string" || !path.trim()) return "";
+ // Keep leading slash (GitHub Pages project-site base path) and encode each path segment.
+ return path.split("/").map((part,index)=>{
+  if(index===0 && part==="") return "";
+  try{return encodeURIComponent(decodeURIComponent(part));}
+  catch(_){return encodeURIComponent(part);}
+ }).join("/");
+}
+function formatSize(bytes){if(!Number.isFinite(Number(bytes))||Number(bytes)<=0)return "ملف PDF";const units=["B","KB","MB","GB"];let size=Number(bytes),i=0;while(size>=1024&&i<units.length-1){size/=1024;i++;}return size.toFixed(1)+" "+units[i];}
 function esc(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));}
 function toast(msg){$("toast").textContent=msg;$("toast").classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.remove("show"),2800);}
