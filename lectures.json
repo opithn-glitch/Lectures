@@ -15,7 +15,7 @@ permalink: /lectures.json
         {% assign sorted_files = site.static_files | sort: "path" %}
         {% for file in sorted_files %}
           {% assign file_path_lower = file.path | downcase %}
-          {% assign folder_marker = subject | prepend: "/lectures/" | append: "/" %}
+          {% assign folder_marker = "lectures/" | append: subject | append: "/" %}
           {% assign folder_marker_lower = folder_marker | downcase %}
           {% assign extension = file.extname | downcase %}
           {% if file_path_lower contains folder_marker_lower and extension == ".pdf" %}
