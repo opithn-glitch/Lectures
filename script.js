@@ -5,15 +5,10 @@
 ===================================== */
 
 const CONFIG = {
-
-    OWNER: "YOUR_GITHUB_USERNAME",
-
-    REPO: "CyberAcademy",
-
+    OWNER: "opithn-glitch",
+    REPO: "Lectures",
     BRANCH: "main",
-
     ROOT: "lectures"
-
 };
 
 
