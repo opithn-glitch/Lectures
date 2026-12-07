@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "subjects": [
+    {
+      "id": "human-rights",
+      "files": []
+    },
+    {
+      "id": "information-systems",
+      "files": []
+    },
+    {
+      "id": "programming",
+      "files": []
+    },
+    {
+      "id": "mathematics",
+      "files": []
+    },
+    {
+      "id": "electrical-fundamentals",
+      "files": []
+    },
+    {
+      "id": "drawing",
+      "files": [
+        {
+          "name": "محاضره1.pdf",
+          "path": "lectures/drawing/محاضره1.pdf",
+          "size": "PDF"
+        }
+      ]
+    }
+  ]
+}
