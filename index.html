@@ -1,108 +1,19 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#080e19">
-  <meta name="description" content="مكتبة محاضرات قسم تقنيات الأمن السيبراني">
-  <title>CYBERACADEMY | مكتبة المحاضرات</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
-  <script src="script.js?v=4" defer></script>
-</head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080e19"><title>CYBERACADEMY | مكتبة المحاضرات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head>
 <body>
-  <header class="topbar">
-    <div class="connection">
-      <span class="status-dot" id="statusDot"></span>
-      <span id="connectionText">جاري تجهيز المكتبة...</span>
-    </div>
-    <a class="brand" href="./" aria-label="الصفحة الرئيسية">
-      <span class="brand-mark"><i class="fa-shield">⬟</i></span>
-      <span>
-        <strong>CYBER<span>ACADEMY</span></strong>
-        <small>LEARNING MANAGEMENT SYSTEM</small>
-      </span>
-    </a>
-  </header>
-
-  <main class="container">
-    <section class="hero">
-      <div class="hero-badge"><span>🎓</span> مكتبة تعليمية رقمية</div>
-      <h1>مستقبلك يبدأ من<br><span>المعرفة</span></h1>
-      <p>منصة تجمع محاضرات قسم تقنيات الأمن السيبراني في مكان واحد، لتسهيل الوصول إلى المواد الدراسية وتحميلها ومراجعتها.</p>
-      <div class="hero-actions">
-        <button class="button button-secondary" id="refreshButton" type="button">تحديث المكتبة <span>⟳</span></button>
-        <a class="button button-primary" href="#subjects">تصفح المحاضرات <span>▤</span></a>
-      </div>
-    </section>
-
-    <section class="stats" aria-label="إحصائيات المكتبة">
-      <article class="stat-card">
-        <span class="stat-icon">▤</span>
-        <div><strong id="subjectsCount">6</strong><span>المواد الدراسية</span></div>
-      </article>
-      <article class="stat-card">
-        <span class="stat-icon">PDF</span>
-        <div><strong id="filesCount">—</strong><span>المحاضرات المتوفرة</span></div>
-      </article>
-      <article class="stat-card">
-        <span class="stat-icon">⇩</span>
-        <div><strong>PDF</strong><span>عرض وتحميل</span></div>
-      </article>
-    </section>
-
-    <section class="subjects-section" id="subjects">
-      <div class="section-heading">
-        <div><span class="eyebrow">STUDY MATERIALS</span><h2>المواد الدراسية</h2></div>
-        <p>اختر المادة للوصول إلى محاضراتها</p>
-      </div>
-      <label class="search-box">
-        <span>⌕</span>
-        <input id="subjectSearch" type="search" placeholder="ابحث عن مادة..." autocomplete="off">
-      </label>
-      <div class="subjects-grid" id="subjectsGrid">
-        <div class="loading-card"><span class="loader"></span><p>جاري تحميل المواد...</p></div>
-      </div>
-    </section>
-
-    <section class="lectures-section hidden" id="lecturesSection">
-      <div class="back-row">
-        <button class="back-button" id="backButton" type="button">→ العودة إلى المواد</button>
-        <span class="lecture-count" id="lectureCount">0 محاضرة</span>
-      </div>
-      <div class="subject-banner">
-        <div class="subject-banner-icon" id="currentSubjectIcon">▤</div>
-        <div><h2 id="currentSubjectName">اسم المادة</h2><p id="currentSubjectDescription">محاضرات المادة</p></div>
-      </div>
-      <label class="search-box lecture-search">
-        <span>⌕</span>
-        <input id="lectureSearch" type="search" placeholder="ابحث عن محاضرة..." autocomplete="off">
-      </label>
-      <div class="lectures-list" id="lecturesList"></div>
-    </section>
-  </main>
-
-  <footer class="footer">
-    <strong>CYBER<span>ACADEMY</span></strong>
-    <p>قسم تقنيات الأمن السيبراني · مكتبة المحاضرات</p>
-  </footer>
-
-  <div class="modal hidden" id="previewModal" role="dialog" aria-modal="true" aria-labelledby="previewTitle">
-    <div class="modal-panel">
-      <div class="modal-header">
-        <h2 id="previewTitle">معاينة المحاضرة</h2>
-        <div class="modal-actions">
-          <a class="button button-primary small-button" id="previewDownload" href="#" target="_blank" rel="noopener">تحميل PDF</a>
-          <button class="close-button" id="closePreview" type="button" aria-label="إغلاق">×</button>
-        </div>
-      </div>
-      <iframe id="pdfFrame" title="معاينة ملف PDF" src="about:blank"></iframe>
-    </div>
-  </div>
-
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/js/all.min.js" defer></script>
-</body>
-</html>
+<header class="topbar"><a class="brand" href="#" id="homeLink"><span class="brand-mark">⬟</span><span><strong>CYBER<span>ACADEMY</span></strong><small>LEARNING RESOURCE LIBRARY</small></span></a><div class="connection"><i></i><span id="connectionText">جاري تحميل المكتبة...</span></div></header>
+<main class="container">
+<section class="hero" id="hero"><div class="badge">🎓 مكتبة تعليمية رقمية</div><p class="eyebrow">قسم تقنيات الأمن السيبراني</p><h1>مستقبلك يبدأ من<br><em>المعرفة</em></h1><p class="intro">منصة تجمع محاضرات القسم في مكان واحد، لتسهيل الوصول إلى المواد الدراسية ومعاينتها وتحميلها.</p><button class="primary" id="browseButton">تصفح المحاضرات　▤</button></section>
+<section class="stats"><article><b>▤</b><div><strong id="subjectsCount">6</strong><small>المواد الدراسية</small></div></article><article><b>PDF</b><div><strong id="filesCount">0</strong><small>المحاضرات المتوفرة</small></div></article><article><b>⇩</b><div><strong>PDF</strong><small>عرض وتحميل</small></div></article></section>
+<section id="subjectsSection"><div class="heading"><div><p class="eyebrow">اختر المادة</p><h2>المواد الدراسية</h2></div><input id="subjectSearch" placeholder="ابحث عن مادة..."></div><div class="grid" id="subjectsGrid"><div class="empty">جاري تحميل المواد...</div></div></section>
+<section id="lecturesSection" class="hidden"><button class="back" id="backButton">→ العودة إلى المواد</button><div class="subject-head"><span id="currentSubjectIcon">▤</span><div><p class="eyebrow">المادة الدراسية</p><h2 id="currentSubjectName"></h2><p id="currentSubjectDescription"></p></div></div><div class="heading toolbar"><strong id="lectureCount">0 محاضرة</strong><input id="lectureSearch" placeholder="ابحث عن محاضرة..."></div><div class="lecture-list" id="lecturesList"></div></section>
+</main>
+<div class="modal hidden" id="previewModal"><div class="modal-panel"><div class="modal-head"><h3 id="previewTitle">معاينة المحاضرة</h3><div><a id="previewDownload" class="download" href="#" download>تحميل PDF</a><button id="closePreview">✕</button></div></div><iframe id="pdfFrame" title="معاينة PDF"></iframe></div></div>
+<div class="toast" id="toast"></div><footer><b>CYBER<span>ACADEMY</span></b><p>مكتبة محاضرات قسم تقنيات الأمن السيبراني</p></footer>
+<script src="script.js"></script></body></html>
