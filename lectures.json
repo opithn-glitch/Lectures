@@ -1,35 +1,35 @@
+---
+layout: null
+permalink: /lectures.json
+---
+{% assign subjects = "human-rights,information-systems,programming,mathematics,electrical-fundamentals,drawing" | split: "," %}
 {
-  "version": 1,
+  "version": 2,
+  "generated": true,
   "subjects": [
+    {% for subject in subjects %}
     {
-      "id": "human-rights",
-      "files": []
-    },
-    {
-      "id": "information-systems",
-      "files": []
-    },
-    {
-      "id": "programming",
-      "files": []
-    },
-    {
-      "id": "mathematics",
-      "files": []
-    },
-    {
-      "id": "electrical-fundamentals",
-      "files": []
-    },
-    {
-      "id": "drawing",
+      "id": {{ subject | jsonify }},
       "files": [
-        {
-          "name": "محاضره1.pdf",
-          "path": "lectures/drawing/محاضره1.pdf",
-          "size": "PDF"
-        }
+        {% assign first_file = true %}
+        {% assign sorted_files = site.static_files | sort: "path" %}
+        {% for file in sorted_files %}
+          {% assign file_path_lower = file.path | downcase %}
+          {% assign folder_marker = subject | prepend: "/lectures/" | append: "/" %}
+          {% assign folder_marker_lower = folder_marker | downcase %}
+          {% assign extension = file.extname | downcase %}
+          {% if file_path_lower contains folder_marker_lower and extension == ".pdf" %}
+            {% unless first_file %},{% endunless %}
+            {
+              "name": {{ file.name | jsonify }},
+              "path": {{ file.url | relative_url | jsonify }},
+              "size": {{ file.size | default: 0 }}
+            }
+            {% assign first_file = false %}
+          {% endif %}
+        {% endfor %}
       ]
-    }
+    }{% unless forloop.last %},{% endunless %}
+    {% endfor %}
   ]
 }
