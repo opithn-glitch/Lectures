@@ -1,176 +1,143 @@
-(() => {
-  "use strict";
+"use strict";
+const DATA_URL = "lectures.json";
+let subjects = [];
 
-  const $ = (id) => document.getElementById(id);
-  const els = {
-    subjects: $("subjects"), search: $("searchInput"), subjectCount: $("subjectCount"),
-    lectureCount: $("lectureCount"), total: $("totalLabel"), error: $("errorState"),
-    errorMessage: $("errorMessage"), empty: $("emptyState"), viewer: $("viewer"),
-    frame: $("pdfFrame"), viewerName: $("viewerName"), viewerSubject: $("viewerSubject"),
-    download: $("downloadBtn"), newTab: $("newTabBtn"), fallbackOpen: $("fallbackOpen"),
-    fallback: $("pdfFallback"), connection: $("connectionText")
-  };
+const $ = (id) => document.getElementById(id);
+const el = {
+  status: $("status"), statusText: $("statusText"),
+  subjectsCount: $("subjectsCount"), lecturesCount: $("lecturesCount"),
+  list: $("subjects"), empty: $("empty"), search: $("searchInput"), refresh: $("refreshBtn"),
+  viewer: $("viewer"), frame: $("pdfFrame"), title: $("viewerTitle"), subj: $("viewerSubject"),
+  download: $("downloadBtn"), open: $("openBtn"), close: $("closeBtn")
+};
 
-  let library = [];
+function setStatus(type, text) {
+  el.status.className = "status " + type;
+  el.statusText.textContent = text;
+}
 
-  // Encode each path segment separately so Arabic names and spaces work without
-  // changing folder separators.
-  function resolveFilePath(rawPath) {
-    if (typeof rawPath !== "string" || !rawPath.trim()) {
-      throw new Error("مسار الملف فارغ في lectures.json");
-    }
-    const clean = rawPath.trim().replace(/\\/g, "/").replace(/^\.\//, "");
-    if (clean.startsWith("/") || /^[a-z]+:/i.test(clean) || clean.split("/").includes("..")) {
-      throw new Error("اكتب مساراً نسبياً من مجلد المشروع، مثل: lectures/drawing/محاضرة1.pdf");
-    }
-    if (!/\.pdf$/i.test(clean)) throw new Error("الملف المحدد ليس بصيغة PDF: " + clean);
-    const encoded = clean.split("/").map(part => encodeURIComponent(part)).join("/");
-    return new URL(encoded, document.baseURI).href;
+function isValidPath(p) {
+  if (typeof p !== "string") return false;
+  p = p.trim();
+  if (!p) return false;
+  if (p.startsWith("/") || p.startsWith("\\") || /^[a-zA-Z]+:/.test(p)) return false;
+  if (p.split(/[\\/]/).includes("..")) return false;
+  return p.toLowerCase().endsWith(".pdf");
+}
+
+function encodePath(p) {
+  return p.trim().split("/").map(encodeURIComponent).join("/");
+}
+
+function validate(json) {
+  if (!json || typeof json !== "object" || !Array.isArray(json.subjects)) {
+    throw new Error("بنية JSON غير صحيحة");
   }
+  return json.subjects
+    .filter((s) => s && typeof s.name === "string" && s.name.trim() && Array.isArray(s.files))
+    .map((s) => ({
+      id: String(s.id || s.name),
+      name: s.name.trim(),
+      files: s.files.filter((f) => f && typeof f.name === "string" && f.name.trim() && isValidPath(f.path))
+    }));
+}
 
-  function normalizeLibrary(data) {
-    if (!data || !Array.isArray(data.subjects)) {
-      throw new Error("تنسيق lectures.json غير صحيح: يجب أن يحتوي على subjects.");
-    }
-    return data.subjects.map((subject, index) => {
-      if (!subject || typeof subject.name !== "string" || !Array.isArray(subject.files)) {
-        throw new Error("بيانات المادة رقم " + (index + 1) + " غير مكتملة.");
-      }
-      return {
-        id: String(subject.id || index + 1),
-        name: subject.name,
-        files: subject.files.map(file => {
-          if (!file || typeof file.name !== "string" || typeof file.path !== "string") {
-            throw new Error("تأكد من وجود name و path لكل محاضرة في JSON.");
-          }
-          return { name: file.name, path: file.path };
-        })
-      };
+async function loadLibrary() {
+  setStatus("", "جاري التحميل...");
+  try {
+    const res = await fetch(DATA_URL + "?t=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    subjects = validate(await res.json());
+    setStatus("ok", "المكتبة متصلة");
+  } catch (err) {
+    console.error(err);
+    subjects = [];
+    setStatus("err", "تعذر تحميل المكتبة");
+  }
+  updateStats();
+  render();
+}
+
+function updateStats() {
+  el.subjectsCount.textContent = subjects.length;
+  el.lecturesCount.textContent = subjects.reduce((n, s) => n + s.files.length, 0);
+}
+
+function render() {
+  const q = el.search.value.trim().toLowerCase();
+  el.list.innerHTML = "";
+  let shown = 0;
+
+  subjects.forEach((s) => {
+    const subjectMatch = s.name.toLowerCase().includes(q);
+    const files = s.files.filter((f) => !q || subjectMatch || f.name.toLowerCase().includes(q));
+    if (!files.length) return;
+    shown++;
+
+    const box = document.createElement("div");
+    box.className = "subject";
+
+    const head = document.createElement("div");
+    head.className = "subject-head";
+    const h = document.createElement("h3");
+    h.textContent = "📘 " + s.name;
+    const b = document.createElement("span");
+    b.className = "badge";
+    b.textContent = files.length + " محاضرة";
+    head.append(h, b);
+    box.appendChild(head);
+
+    files.forEach((f) => {
+      const row = document.createElement("div");
+      row.className = "lecture";
+      const name = document.createElement("span");
+      name.textContent = "📄 " + f.name;
+      const acts = document.createElement("div");
+      acts.className = "lecture-actions";
+
+      const view = document.createElement("button");
+      view.type = "button";
+      view.className = "btn primary";
+      view.textContent = "معاينة";
+      view.addEventListener("click", () => openViewer(s, f));
+
+      const dl = document.createElement("a");
+      dl.className = "btn";
+      dl.textContent = "تحميل";
+      dl.href = encodePath(f.path);
+      dl.setAttribute("download", "");
+
+      acts.append(view, dl);
+      row.append(name, acts);
+      box.appendChild(row);
     });
-  }
+    el.list.appendChild(box);
+  });
+  el.empty.hidden = shown > 0;
+}
 
-  function make(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-  }
+function openViewer(subject, file) {
+  const url = encodePath(file.path);
+  el.title.textContent = file.name;
+  el.subj.textContent = subject.name;
+  el.frame.src = url;
+  el.download.href = url;
+  el.download.setAttribute("download", file.path.split("/").pop());
+  el.open.href = url;
+  el.viewer.hidden = false;
+  document.body.style.overflow = "hidden";
+}
 
-  function openViewer(file, subjectName) {
-    let url;
-    try { url = resolveFilePath(file.path); }
-    catch (error) { alert(error.message); return; }
+function closeViewer() {
+  el.viewer.hidden = true;
+  el.frame.src = "about:blank";
+  document.body.style.overflow = "";
+}
 
-    els.viewerName.textContent = file.name;
-    els.viewerSubject.textContent = subjectName;
-    els.download.href = url;
-    els.download.setAttribute("download", file.name.toLowerCase().endsWith(".pdf") ? file.name : file.name + ".pdf");
-    els.newTab.href = url;
-    els.fallbackOpen.href = url;
-    els.fallback.classList.add("hidden");
-    els.frame.classList.remove("hidden");
-    // Native browser PDF viewer. The open/download buttons remain available
-    // when a mobile browser does not support embedding PDFs.
-    els.frame.src = url + "#toolbar=1&navpanes=0&view=FitH";
-    els.viewer.classList.remove("hidden");
-    document.body.style.overflow = "hidden";
-  }
+el.search.addEventListener("input", render);
+el.refresh.addEventListener("click", loadLibrary);
+el.close.addEventListener("click", closeViewer);
+el.viewer.addEventListener("click", (e) => { if (e.target === el.viewer) closeViewer(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !el.viewer.hidden) closeViewer(); });
 
-  function closeViewer() {
-    els.viewer.classList.add("hidden");
-    els.frame.src = "about:blank";
-    document.body.style.overflow = "";
-  }
-
-  function render() {
-    const query = els.search.value.trim().toLocaleLowerCase();
-    els.subjects.replaceChildren();
-    let visibleSubjects = 0;
-    let visibleFiles = 0;
-
-    library.forEach(subject => {
-      const matchedFiles = subject.files.filter(file =>
-        (subject.name + " " + file.name).toLocaleLowerCase().includes(query)
-      );
-      if (query && !subject.name.toLocaleLowerCase().includes(query) && matchedFiles.length === 0) return;
-      const filesToShow = query && subject.name.toLocaleLowerCase().includes(query) ? subject.files : matchedFiles;
-      if (!filesToShow.length) return;
-
-      visibleSubjects++;
-      visibleFiles += filesToShow.length;
-      const card = make("article", "subject-card");
-      const head = make("button", "subject-head");
-      head.type = "button";
-      const title = make("span", "", "▰  " + subject.name);
-      const count = make("span", "", filesToShow.length + " محاضرة");
-      head.append(title, count);
-      const content = make("div", "subject-content");
-
-      filesToShow.forEach(file => {
-        const row = make("div", "lecture-row");
-        const info = make("div", "lecture-info");
-        info.append(make("span", "mini-pdf", "PDF"), make("span", "lecture-name", file.name));
-        const actions = make("div", "lecture-actions");
-        const preview = make("button", "small-btn preview", "معاينة");
-        preview.type = "button";
-        preview.addEventListener("click", () => openViewer(file, subject.name));
-        const download = make("a", "small-btn", "تحميل");
-        try {
-          download.href = resolveFilePath(file.path);
-          download.download = file.name;
-        } catch (error) {
-          download.href = "#";
-          download.title = error.message;
-          download.addEventListener("click", event => { event.preventDefault(); alert(error.message); });
-        }
-        actions.append(preview, download);
-        row.append(info, actions);
-        content.append(row);
-      });
-
-      head.addEventListener("click", () => content.classList.toggle("hidden"));
-      card.append(head, content);
-      els.subjects.append(card);
-    });
-
-    els.empty.classList.toggle("hidden", visibleSubjects !== 0);
-    els.total.textContent = visibleFiles + " محاضرة";
-  }
-
-  async function loadLibrary() {
-    els.error.classList.add("hidden");
-    els.empty.classList.add("hidden");
-    els.subjects.replaceChildren(make("div", "loading", "جاري تحميل المحاضرات..."));
-    try {
-      const response = await fetch(new URL("./lectures.json", document.baseURI).href, { cache: "no-store" });
-      if (!response.ok) throw new Error("تعذر قراءة lectures.json (HTTP " + response.status + ").");
-      const data = await response.json();
-      library = normalizeLibrary(data);
-      const total = library.reduce((sum, subject) => sum + subject.files.length, 0);
-      els.subjectCount.textContent = library.length;
-      els.lectureCount.textContent = total;
-      els.total.textContent = total + " محاضرة";
-      els.connection.textContent = "المكتبة متصلة";
-      render();
-    } catch (error) {
-      els.subjects.replaceChildren();
-      els.errorMessage.textContent = error.message;
-      els.error.classList.remove("hidden");
-      els.connection.textContent = "تعذر الاتصال";
-      els.subjectCount.textContent = "0";
-      els.lectureCount.textContent = "0";
-    }
-  }
-
-  els.search.addEventListener("input", render);
-  $("refreshBtn").addEventListener("click", loadLibrary);
-  $("retryBtn").addEventListener("click", loadLibrary);
-  $("browseBtn").addEventListener("click", () => $("library").scrollIntoView({ behavior: "smooth" }));
-  $("closeViewer").addEventListener("click", closeViewer);
-  els.viewer.addEventListener("click", event => { if (event.target === els.viewer) closeViewer(); });
-  document.addEventListener("keydown", event => { if (event.key === "Escape") closeViewer(); });
-
-  // If the embedded viewer is blocked, show the explicit open/download fallback.
-  els.frame.addEventListener("error", () => els.fallback.classList.remove("hidden"));
-  loadLibrary();
-})();
+loadLibrary();
