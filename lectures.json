@@ -2,29 +2,14 @@
   "version": 2,
   "subjects": [
     {
-      "id": "human-rights",
-      "files": []
-    },
-    {
-      "id": "information-systems",
-      "files": []
-    },
-    {
-      "id": "programming",
-      "files": []
-    },
-    {
-      "id": "mathematics",
-      "files": []
-    },
-    {
-      "id": "electrical-fundamentals",
-      "files": []
-    },
-    {
       "id": "drawing",
+      "name": "الرسم الهندسي",
       "files": [
-        "محاضره1.pdf"
+        {
+          "name": "محاضرة 1",
+          "path": "lectures/drawing/محاضرة1.pdf",
+          "size": 0
+        }
       ]
     }
   ]
