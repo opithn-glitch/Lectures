@@ -1,19 +1,250 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
+
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#080e19"><title>CYBERACADEMY | مكتبة المحاضرات</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css"></head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <meta name="theme-color" content="#080d18">
+
+    <title>CYBERACADEMY | المكتبة التعليمية</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap"
+          rel="stylesheet">
+</head>
+
 <body>
-<header class="topbar"><a class="brand" href="#" id="homeLink"><span class="brand-mark">⬟</span><span><strong>CYBER<span>ACADEMY</span></strong><small>LEARNING RESOURCE LIBRARY</small></span></a><div class="connection"><i></i><span id="connectionText">جاري تحميل المكتبة...</span></div></header>
-<main class="container">
-<section class="hero" id="hero"><div class="badge">🎓 مكتبة تعليمية رقمية</div><p class="eyebrow">قسم تقنيات الأمن السيبراني</p><h1>مستقبلك يبدأ من<br><em>المعرفة</em></h1><p class="intro">منصة تجمع محاضرات القسم في مكان واحد، لتسهيل الوصول إلى المواد الدراسية ومعاينتها وتحميلها.</p><button class="primary" id="browseButton">تصفح المحاضرات　▤</button></section>
-<section class="stats"><article><b>▤</b><div><strong id="subjectsCount">6</strong><small>المواد الدراسية</small></div></article><article><b>PDF</b><div><strong id="filesCount">0</strong><small>المحاضرات المتوفرة</small></div></article><article><b>⇩</b><div><strong>PDF</strong><small>عرض وتحميل</small></div></article></section>
-<section id="subjectsSection"><div class="heading"><div><p class="eyebrow">اختر المادة</p><h2>المواد الدراسية</h2></div><input id="subjectSearch" placeholder="ابحث عن مادة..."></div><div class="grid" id="subjectsGrid"><div class="empty">جاري تحميل المواد...</div></div></section>
-<section id="lecturesSection" class="hidden"><button class="back" id="backButton">→ العودة إلى المواد</button><div class="subject-head"><span id="currentSubjectIcon">▤</span><div><p class="eyebrow">المادة الدراسية</p><h2 id="currentSubjectName"></h2><p id="currentSubjectDescription"></p></div></div><div class="heading toolbar"><strong id="lectureCount">0 محاضرة</strong><input id="lectureSearch" placeholder="ابحث عن محاضرة..."></div><div class="lecture-list" id="lecturesList"></div></section>
+
+<header class="header">
+
+    <div class="brand">
+
+        <div class="brand-icon">
+            🛡️
+        </div>
+
+        <div>
+            <h2>CYBER<span>ACADEMY</span></h2>
+            <small>LEARNING MANAGEMENT SYSTEM</small>
+        </div>
+
+    </div>
+
+    <div class="connection">
+        <span class="status-dot"></span>
+        <span id="connectionStatus">جاري الاتصال</span>
+    </div>
+
+</header>
+
+
+<main>
+
+    <!-- HERO -->
+
+    <section class="hero">
+
+        <div class="hero-badge">
+            🎓 مكتبة تعليمية رقمية
+        </div>
+
+        <h1>
+            مستقبلك يبدأ من
+            <span>المعرفة</span>
+        </h1>
+
+        <p>
+            منصة تجمع محاضرات قسم تقنيات الأمن السيبراني
+            في مكان واحد لتسهيل الوصول إلى المواد الدراسية
+            وتحميلها ومراجعتها.
+        </p>
+
+        <div class="hero-buttons">
+
+            <button class="primary-btn"
+                    onclick="scrollToLectures()">
+                📚 تصفح المحاضرات
+            </button>
+
+            <button class="secondary-btn"
+                    onclick="loadLectures()">
+                🔄 تحديث المكتبة
+            </button>
+
+        </div>
+
+    </section>
+
+
+    <!-- STATISTICS -->
+
+    <section class="stats">
+
+        <div class="stat-card">
+
+            <div class="stat-icon">📚</div>
+
+            <div>
+                <h2 id="subjectCount">0</h2>
+                <p>المواد الدراسية</p>
+            </div>
+
+        </div>
+
+        <div class="stat-card">
+
+            <div class="stat-icon">📄</div>
+
+            <div>
+                <h2 id="lectureCount">0</h2>
+                <p>المحاضرات المتوفرة</p>
+            </div>
+
+        </div>
+
+        <div class="stat-card">
+
+            <div class="stat-icon">⬇️</div>
+
+            <div>
+                <h2>PDF</h2>
+                <p>ملفات قابلة للتحميل</p>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- LECTURES -->
+
+    <section class="library" id="library">
+
+        <div class="section-title">
+
+            <div>
+                <h2>المكتبة الدراسية</h2>
+                <p>اختر المادة للوصول إلى محاضراتها</p>
+            </div>
+
+        </div>
+
+
+        <!-- SEARCH -->
+
+        <div class="search-box">
+
+            <input
+                type="search"
+                id="searchInput"
+                placeholder="ابحث عن محاضرة..."
+                autocomplete="off">
+
+            <span>🔍</span>
+
+        </div>
+
+
+        <!-- SUBJECTS -->
+
+        <div id="subjectsContainer" class="subjects">
+
+            <div class="loading">
+                جاري تحميل المحاضرات...
+            </div>
+
+        </div>
+
+
+    </section>
+
 </main>
-<div class="modal hidden" id="previewModal"><div class="modal-panel"><div class="modal-head"><h3 id="previewTitle">معاينة المحاضرة</h3><div><a id="previewDownload" class="download" href="#" download>تحميل PDF</a><button id="closePreview">✕</button></div></div><iframe id="pdfFrame" title="معاينة PDF"></iframe></div></div>
-<div class="toast" id="toast"></div><footer><b>CYBER<span>ACADEMY</span></b><p>مكتبة محاضرات قسم تقنيات الأمن السيبراني</p></footer>
-<script src="script.js"></script></body></html>
+
+
+<!-- PDF VIEWER -->
+
+<div class="viewer-overlay" id="viewer">
+
+    <div class="viewer-container">
+
+        <div class="viewer-header">
+
+            <div class="viewer-info">
+
+                <span class="pdf-icon">📄</span>
+
+                <div>
+                    <h3 id="viewerTitle">معاينة المحاضرة</h3>
+                    <small>PDF DOCUMENT VIEWER</small>
+                </div>
+
+            </div>
+
+            <button class="close-viewer"
+                    onclick="closeViewer()">
+                ✕
+            </button>
+
+        </div>
+
+
+        <div class="viewer-toolbar">
+
+            <a id="downloadButton"
+               class="download-btn"
+               href="#"
+               download>
+                ⬇ تحميل المحاضرة
+            </a>
+
+            <a id="openButton"
+               class="open-btn"
+               href="#"
+               target="_blank"
+               rel="noopener">
+                ↗ فتح في نافذة جديدة
+            </a>
+
+        </div>
+
+
+        <div class="pdf-frame-container">
+
+            <iframe
+                id="pdfFrame"
+                title="PDF Viewer"
+                src="about:blank">
+            </iframe>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<footer>
+
+    <h3>CYBERACADEMY</h3>
+
+    <p>
+        منصة تعليمية لطلاب تقنيات الأمن السيبراني
+    </p>
+
+    <small>
+        © 2026 CYBERACADEMY - جميع الحقوق محفوظة
+    </small>
+
+</footer>
+
+
+<script src="script.js"></script>
+
+</body>
+</html>
