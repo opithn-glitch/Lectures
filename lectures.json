@@ -1,14 +1,13 @@
 {
-  "version": 2,
+  "version": 1,
   "subjects": [
     {
       "id": "drawing",
-      "name": "الرسم الهندسي",
+      "name": "الرسم",
       "files": [
         {
           "name": "محاضرة 1",
-          "path": "lectures/drawing/محاضرة1.pdf",
-          "size": 0
+          "path": "lectures/drawing/محاضرة1.pdf"
         }
       ]
     }
