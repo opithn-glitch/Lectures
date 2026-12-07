@@ -1,0 +1,79 @@
+name: Update lecture index
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "lectures/**"
+      - ".github/workflows/update-index.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lecture-index
+  cancel-in-progress: false
+
+jobs:
+  build-index:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate lectures-index.json
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path("lectures")
+          files = []
+
+          if root.exists():
+              for path in sorted(root.rglob("*")):
+                  if not path.is_file() or path.suffix.lower() != ".pdf":
+                      continue
+
+                  relative = path.as_posix()
+                  parts = path.relative_to(root).parts
+                  if not parts:
+                      continue
+
+                  files.append({
+                      "name": path.name,
+                      "path": relative,
+                      "subjectFolder": parts[0],
+                      "size": path.stat().st_size
+                  })
+
+          payload = {
+              "version": 1,
+              "generatedAt": __import__("datetime").datetime.now(
+                  __import__("datetime").timezone.utc
+              ).isoformat(),
+              "files": files
+          }
+
+          Path("lectures-index.json").write_text(
+              json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8"
+          )
+
+          print(f"Indexed {len(files)} PDF file(s).")
+          PY
+
+      - name: Commit updated index
+        run: |
+          if git diff --quiet -- lectures-index.json; then
+            echo "Index is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add lectures-index.json
+          git commit -m "Update lecture index"
+          git push
